@@ -18,5 +18,9 @@ namespace CajaMorelia.Domain
         Task<Cliente> CreateAsync(Cliente cliente);
         Task UpdateAsync(Cliente cliente);
         Task DeleteAsync(int id);
+        /// <summary>
+        /// Determina si un cliente con el correo electrónico dado ya existe.
+        /// </summary>
+        Task<bool> ExistsByEmailAsync(string email);
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,8 +13,13 @@ namespace CajaMorelia.Application.Contracts
     /// </summary>
     public class CrearClienteRequest
     {
+        [Required]
         public string Nombre { get; set; }
+        [Required]
+        [EmailAddress]
         public string Correo { get; set; }
+        [Required]
+        [RegularExpression(@"^\d{10}$", ErrorMessage = "El teléfono debe contener exactamente 10 dígitos numéricos.")]
         public string Telefono { get; set; }
     }
 }

@@ -29,14 +29,28 @@ namespace CajaMorelia.Api.Controllers
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> CreateCliente([FromBody] CrearClienteRequest request)
-        { 
+        {
+            try
+            {
+                // 1. Llama al caso de uso en la capa de Aplicación
+                var clienteCreado = await _clienteService.CreateClienteAsync(request);
 
-            // Llama al caso de uso en la capa de Aplicación
-            var clienteCreado = await _clienteService.CreateClienteAsync(request);
+                // 2. Si es exitoso, devuelve HTTP 201 Created
+                return CreatedAtAction(nameof(GetClienteById), new { id = clienteCreado.Id }, clienteCreado);
+            }
+            catch (Exception ex)
+            {
+                // 3. Manejo de Errores de Negocio (Duplicado)
+                if (ex.Message.Contains("El correo electrónico ya está registrado"))
+                {
+                    // Un conflicto de datos (duplicado) debe devolver 409 Conflict o 400 Bad Request.
+                    // Usaremos 400 ya que es un error en los datos de la petición.
+                    return BadRequest(new { error = ex.Message });
+                }
 
-            // Ahora podemos usar CreatedAtAction, pero necesitamos un endpoint "GetById"
-            // Por ahora, devolvemos Ok(clienteCreado), que es más simple y funciona.
-            return Ok(clienteCreado);
+                // Si es cualquier otro error (ej. base de datos), devolvemos 500
+                return StatusCode(500, new { error = "Error interno al procesar la solicitud." });
+            }
         }
 
         /// <summary>
@@ -74,24 +88,35 @@ namespace CajaMorelia.Api.Controllers
         /// Endpoint para actualizar un cliente existente.
         /// Responde a: PUT /api/clientes/5
         /// </summary>
-        /// <param name="id">El ID del cliente a actualizar (de la URL)</param>
-        /// <param name="request">Los nuevos datos (del body)</param>
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCliente(int id, [FromBody] ActualizarClienteRequest request)
         {
-            // (Opcional pero recomendado) Verificar si el cliente existe primero
-            var clienteExistente = await _clienteService.GetClienteByIdAsync(id);
-            if (clienteExistente == null)
+            try
             {
-                return NotFound(); // Devuelve 404 si no se encuentra
+                // Llama al caso de uso en la capa de Aplicación
+                await _clienteService.UpdateClienteAsync(id, request);
+
+                // Devuelve HTTP 204 (No Content) si es exitoso
+                return NoContent();
             }
+            catch (Exception ex)
+            {
+                // 1. Manejo de error de Recurso No Encontrado
+                if (ex.Message.Contains($"Cliente con ID {id} no encontrado"))
+                {
+                    return NotFound(new { error = ex.Message }); // 404 Not Found
+                }
 
-            // Llama al caso de uso en la capa de Aplicación
-            await _clienteService.UpdateClienteAsync(id, request);
+                // 2. Manejo de error de Regla de Negocio (Duplicado)
+                if (ex.Message.Contains("El nuevo correo electrónico ya está registrado"))
+                {
+                    // Devuelve 400 Bad Request con solo el mensaje
+                    return BadRequest(new { error = ex.Message });
+                }
 
-            // Devuelve HTTP 204 (No Content), la respuesta estándar
-            // para un PUT/PATCH exitoso que no devuelve datos.
-            return NoContent();
+                // 3. Manejo de errores internos no esperados
+                return StatusCode(500, new { error = "Error interno no especificado." });
+            }
         }
 
 

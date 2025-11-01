@@ -25,10 +25,19 @@ namespace CajaMorelia.Application.Services
 
         /// <summary>
         /// Lógica para el caso de uso "Crear Cliente".
+        /// Incluye la regla de negocio: el correo electrónico debe ser único.
         /// </summary>
         public async Task<Cliente> CreateClienteAsync(CrearClienteRequest request)
         {
-            // 1. Mapear/Convertir el DTO (contrato) a una Entidad de Dominio
+            // 1. Regla de Negocio: Verificar si el correo ya existe
+            var emailExists = await _clienteRepository.ExistsByEmailAsync(request.Correo);
+            if (emailExists)
+            {
+                // Lanza una excepción que será capturada por el controlador de la API
+                throw new Exception("El correo electrónico ya está registrado por otro cliente.");
+            }
+
+            // 2. Mapear/Convertir el DTO (contrato) a una Entidad de Dominio
             var nuevoCliente = new Cliente
             {
                 Nombre = request.Nombre,
@@ -36,10 +45,9 @@ namespace CajaMorelia.Application.Services
                 Telefono = request.Telefono
             };
 
-            // 2. Usar el repositorio para crear la entidad
+            // 3. Usar el repositorio para crear la entidad
             var clienteCreado = await _clienteRepository.CreateAsync(nuevoCliente);
 
-            // 3. Devolver la entidad creada
             return clienteCreado;
         }
 
@@ -64,26 +72,36 @@ namespace CajaMorelia.Application.Services
 
         /// <summary>
         /// Lógica para el caso de uso "Actualizar Cliente".
+        /// Incluye la regla de negocio: el correo electrónico debe ser único 
+        /// para todos los demás clientes.
         /// </summary>
         public async Task UpdateClienteAsync(int id, ActualizarClienteRequest request)
         {
-            // 1. Obtener la entidad existente de la base de datos
             var clienteExistente = await _clienteRepository.GetByIdAsync(id);
 
-            // 2. Validar si el cliente existe
             if (clienteExistente == null)
             {
-                // En un caso real, podríamos lanzar una excepción NotFound
-                // Por ahora, simplemente no hacemos nada si no existe
-                return;
+
+                throw new Exception($"Cliente con ID {id} no encontrado.");
             }
 
-            // 3. Mapear/Actualizar las propiedades del DTO a la entidad
+            // Regla de Negocio: Verificar si el nuevo correo ya existe 
+            // y pertenece a un ID diferente.
+            if (clienteExistente.Correo.ToLower() != request.Correo.ToLower())
+            {
+                var emailExists = await _clienteRepository.ExistsByEmailAsync(request.Correo);
+                if (emailExists)
+                {
+                    // Lanza una excepción si el nuevo correo ya está tomado
+                    throw new Exception("El nuevo correo electrónico ya está registrado por otro cliente.");
+                }
+            }
+
+            // Mapear/Actualizar las propiedades
             clienteExistente.Nombre = request.Nombre;
             clienteExistente.Correo = request.Correo;
             clienteExistente.Telefono = request.Telefono;
 
-            // 4. Usar el repositorio para persistir los cambios
             await _clienteRepository.UpdateAsync(clienteExistente);
         }
 

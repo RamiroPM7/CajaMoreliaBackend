@@ -69,5 +69,14 @@ namespace CajaMorelia.Infrastructure.Repositories
                 await _context.SaveChangesAsync();
             }
         }
+
+        /// <summary>
+        /// (Validación) Verifica si ya existe un cliente con el correo dado.
+        /// </summary>
+        public async Task<bool> ExistsByEmailAsync(string email)
+        {
+            return await _context.Clientes
+                .AnyAsync(c => c.Correo.ToLower() == email.ToLower());
+        }
     }
 }
