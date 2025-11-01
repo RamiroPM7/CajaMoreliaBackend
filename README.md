@@ -67,6 +67,8 @@ El proyecto usa Entity Framework Core con la siguiente cadena de conexión (defi
 "DefaultConnection": "Server=VICTUS;Database=CajaMoreliaDb;Trusted_Connection=True;TrustServerCertificate=True"
 ```
 
+La cadena de conexión predeterminada (`DefaultConnection`) en el archivo **`CajaMorelia.Api/appsettings.json`** está configurada para el entorno local de desarrollo (`Server=VICTUS`). Antes de ejecutar la API en cualquier otro entorno, este valor debe ser **actualizado** para apuntar correctamente a la instancia de SQL Server de destino y garantizar que la aplicación pueda acceder a la base de datos `CajaMoreliaDb`.
+
 La base de datos se crea mediante migraciones:
 
 1.  **Abrir la Consola:** En Visual Studio, ve a **Ver** \> **Otras ventanas** \> **Consola del Administrador de paquetes** (Package Manager Console).
@@ -83,4 +85,15 @@ La base de datos se crea mediante migraciones:
 1.  Asegúrate de que `CajaMorelia.Api` esté en negrita (Proyecto de inicio).
 2.  Presiona **F5** o haz clic en el botón de "Ejecutar" en Visual Studio.
 
-La API se abrirá en tu navegador en la interfaz de Swagger (ej. `https://localhost:7001/swagger`), donde podrás probar todos los *endpoints* e ingresar la cabecera `X-Api-Key` para saltar el middleware de seguridad.
+La funcionalidad se verificó rigurosamente utilizando Postman. Se utilizó esta herramienta (y no la interfaz predeterminada de Swagger, que no expone campos para cabeceras personalizadas) para asegurar el cumplimiento del requisito de seguridad.
+
+X-Api-Key CMV_API_SECRET_2025
+
+https://localhost:7196/api/Clientes
+
+{
+    "id": ,
+    "nombre": "",
+    "correo": "",
+    "telefono": ""
+}
